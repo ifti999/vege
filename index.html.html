@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vege</title>
+<!-- MIT License. Anyone may use, copy, change and share this code, provided this notice is kept. Provided "as is", without warranty. -->
+<style>
+:root{color-scheme:light dark;--bg:#f3f8ee;--card:#fff;--ink:#1d2b16;--line:#cfdfc2;--accent:#2f6b1f;--on:#fff;--tip:#ffd25e}
+@media(prefers-color-scheme:dark){:root{--bg:#11190d;--card:#1c2916;--ink:#eaf4e2;--line:#38502c;--accent:#a6db7c;--on:#12240a}}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+header,main,footer{width:100%;max-width:760px;margin:0 auto;padding:12px}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+h1{font-size:1.6rem;margin:0 auto 0 0;letter-spacing:-.02em;color:var(--accent)}
+h1::before{content:"🌿 "}
+button,.btn{font:inherit;min-height:42px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;text-decoration:none}
+button:focus-visible,.btn:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.5}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.tip{background:var(--tip);color:#2b2000;border-color:var(--tip)}
+main{flex:1;overflow-y:auto}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;width:fit-content;max-width:88%;margin:0 0 12px;padding:10px 16px;border-radius:18px}
+.user{background:var(--accent);color:var(--on);margin-left:auto;border-bottom-right-radius:4px}
+.assistant{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg img,.msg video{display:block;max-width:100%;border-radius:10px}
+.starters{display:flex;flex-wrap:wrap;gap:8px}
+footer{display:flex;gap:8px;flex-wrap:wrap}
+textarea{flex:1;min-width:0;font:inherit;resize:none;border-radius:20px;border:1px solid var(--line);padding:10px 16px;background:var(--card);color:var(--ink)}
+small{width:100%;opacity:.75}
+[hidden]{display:none!important}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f8ee;--card:#fff;--ink:#1d2b16;--line:#cfdfc2;--accent:#2f6b1f;--on:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11190d;--card:#1c2916;--ink:#eaf4e2;--line:#38502c;--accent:#a6db7c;--on:#12240a}
+dialog{width:min(92vw,620px);max-height:85dvh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog textarea,dialog select{width:100%;font:inherit;margin-bottom:12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+nav button{min-height:0;padding:2px 10px;font-size:.85rem}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}
+.tools button,.tools a{font-size:.85rem;min-height:34px;padding:3px 12px}
+.spin::before{content:"";display:inline-block;width:1em;height:1em;margin-right:8px;vertical-align:-2px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+html,body{overflow-x:hidden}
+body{padding-bottom:env(safe-area-inset-bottom)}
+dialog{overflow-wrap:anywhere;padding:16px}
+dialog select{max-width:100%}
+.starters button{max-width:100%;white-space:normal;text-align:left}
+@media(max-width:480px){header,main,footer{padding:8px}h1{width:100%}header button,header .btn{flex:1;padding:6px 8px;font-size:.9rem;text-align:center}.msg{max-width:95%}small{font-size:.75rem}}
+</style>
+<script src="https://js.puter.com/v2/" defer></script>
+</head>
+<body>
+<header>
+  <h1 id="name"></h1>
+  <a class="btn tip" id="tip" target="_blank" rel="noopener" hidden>☕ Buy me a coffee</a>
+  <button id="clear">New chat</button>
+  <button data-open="settings">Settings</button>
+  <button id="login" class="primary">Connect free account</button>
+</header>
+<main id="chat" aria-live="polite"></main>
+<footer>
+  <textarea id="input" rows="2" placeholder="Ask anything, or type /image a red kite" aria-label="Your message"></textarea>
+  <button id="send" class="primary">Send</button>
+  <button id="stop" hidden>Stop</button>
+  <small>AI can be wrong, so check important answers. Your messages go to OpenRouter or Puter and their model providers, so don’t type private information.</small>
+  <nav><button data-open="about">About</button><button data-open="terms">Terms</button><button data-open="privacy">Privacy</button><button data-open="licence">Licence</button></nav>
+</footer>
+
+<dialog id="settings"><h2>Settings</h2>
+<label>Theme<select id="theme"><option value="">Same as my device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<label>How should replies be? (optional)<textarea id="custom" rows="3" placeholder="For example: answer in Hindi, keep it short"></textarea></label>
+<label>Free text model<select id="model"><option value="openrouter/free">Automatic (recommended)</option></select></label>
+<label><input type="checkbox" id="save"> Save chat in this browser</label><p></p>
+<button id="wipe">Delete my data from this browser</button>
+<form method="dialog"><p><button class="primary">Done</button></p></form></dialog>
+
+<dialog id="about"><h2>About</h2><p>This is a free AI chat app. Type a question, or start with /image or /video to make media.</p>
+<p>It runs on third-party services: OpenRouter for text, Puter for pictures and videos. Their limits apply.</p>
+<p class="operator"></p><form method="dialog"><button>Close</button></form></dialog>
+
+<dialog id="terms"><h2>Terms of use</h2><p>Last updated: 23 December 2026</p>
+<p>By using this app you agree to these terms. You must be 18 or older.</p>
+<p>Do not use it to break the law, harm or harass others, create sexual content involving minors, impersonate people, spread deception or attack computer systems.</p>
+<p>AI answers, pictures and videos can be wrong or similar to other people’s work. Check them before relying on or publishing them. They are not medical, legal or financial advice.</p>
+<p>You are responsible for what you enter and how you use the results. You must also follow the terms of OpenRouter, Puter and the model providers.</p>
+<p>Tips are voluntary and buy no extra features or service. Contact the operator about a payment made by mistake.</p>
+<p>The app is provided as is, without any promise that it will always work. To the extent the law allows, the operator is not liable for loss from using it. These terms may change, and the laws of India apply.</p>
+<p class="operator"></p><form method="dialog"><button>Close</button></form></dialog>
+
+<dialog id="privacy"><h2>Privacy policy</h2><p>Last updated: 23 December 2026</p>
+<p>The operator’s code has no ads or analytics and sends your chats to no server of the operator’s.</p>
+<p>Your browser stores your settings, OpenRouter connection key and, unless you turn saving off, your chat until you delete them. The app asks OpenRouter for its list of free models when it loads.</p>
+<p>Your messages, recent chat and custom instructions go to OpenRouter and a model provider. Picture and video requests go to Puter and its providers. They may keep or use this data under their own policies, so do not enter private information.</p>
+<p>The website host and Puter may receive technical data such as your IP address when the page loads. Tip services handle payment details under their own policies.</p>
+<p>To delete local data, use Settings. To ask about access, correction, deletion or a complaint, contact the operator. For data held by OpenRouter or Puter, contact them too.</p>
+<p class="operator"></p><form method="dialog"><button>Close</button></form></dialog>
+
+<dialog id="licence"><h2>Licence</h2><p>MIT License. Anyone may use, copy, change and share this app’s code, provided the copyright and licence notice is kept. It is provided “as is”, without warranty of any kind.</p>
+<p>This covers the app’s code only, not the AI services or what they produce.</p><form method="dialog"><button>Close</button></form></dialog>
+<script>
+// ===== CHANGE THESE =====
+const APP_NAME = "Vege";
+const OPERATOR = "[your name]";
+const CONTACT = "[your email]";
+const UPI_ID = "";    // e.g. "yourname@bank"
+const TIP_LINK = "";  // or a Buy Me a Coffee / Ko-fi link
+// ========================
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+let key = store.get("key"), history = [], busy = false, stopNow = null, lastPair = [];
+const saving = () => store.get("save") !== "off";
+try { if (saving()) history = JSON.parse(store.get("chat")) || []; } catch {}
+const persist = () => saving() ? store.set("chat", JSON.stringify(history.slice(-40))) : store.del("chat");
+
+document.title = $("name").textContent = APP_NAME;
+const tipUrl = TIP_LINK || (UPI_ID && `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(APP_NAME)}&cu=INR`);
+if (tipUrl) { $("tip").href = tipUrl; $("tip").hidden = false; }
+
+const scroll = () => $("chat").scrollTop = $("chat").scrollHeight;
+function bubble(role, text){
+  const d = document.createElement("div");
+  d.className = "msg " + role;
+  d.textContent = text;
+  $("chat").append(d); scroll();
+  return d;
+}
+function button(label, fn){
+  const b = document.createElement("button");
+  b.textContent = label; b.onclick = () => fn(b);
+  return b;
+}
+function tools(after, ...items){
+  const box = document.createElement("div");
+  box.className = "tools";
+  box.append(...items); after.after(box); scroll();
+  return box;
+}
+function replyTools(el, text, last){
+  const items = [button("Copy", async b => {
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+    catch { b.textContent = "Press and hold the text to copy"; }
+  })];
+  if (last) {
+    const again = button("Regenerate", () => {
+      if (busy) return;
+      const prompt = history[history.length - 2].content;
+      run(prompt, history.slice(0, -2), lastPair);
+    });
+    again.className = "again";
+    items.push(again);
+  }
+  tools(el, ...items);
+}
+function render(){
+  $("chat").textContent = ""; lastPair = [];
+  if (!history.length) {
+    bubble("assistant", "Hello! I can help with writing, studying, coding, translation and ideas.\nTo start, press “Connect free account” (one time only).").classList.add("temp");
+    starters();
+  }
+  history.forEach((m, i) => {
+    const el = bubble(m.role, m.content);
+    if (i >= history.length - 2) lastPair.push(el);
+    if (m.role === "assistant") replyTools(el, m.content, i === history.length - 1);
+  });
+  $("login").textContent = key ? "Disconnect" : "Connect free account";
+}
+function starters(){
+  const box = document.createElement("div");
+  box.className = "starters temp";
+  ["Explain how rain forms","Write a leave application","Help me fix my code","/image a garden at sunrise"].forEach(t =>
+    box.append(button(t, () => { $("input").value = t; $("input").focus(); })));
+  $("chat").append(box);
+}
+function setBusy(on){
+  busy = on; $("send").hidden = on; $("stop").hidden = !on;
+  $("clear").disabled = $("wipe").disabled = $("login").disabled = on;
+}
+function clearTemp(){
+  document.querySelectorAll("#chat .temp").forEach(e => e.remove());
+}
+function failure(out, message, retry){
+  out.classList.remove("spin"); out.classList.add("temp");
+  out.textContent = message;
+  out.previousElementSibling.classList.add("temp");
+  const box = tools(out, button("Retry", () => { if (busy) return; box.remove(); out.previousElementSibling.remove(); out.remove(); retry(); }));
+  box.classList.add("temp");
+}
+function explain(e){
+  if (!navigator.onLine) return "You’re offline. Check your internet, then retry.";
+  if (e === "timeout") return "The model took too long. Retry, or choose another model in Settings.";
+  if (e === 429) return "Free limit reached, or the model is busy. Wait a minute or choose another model. Daily limits reset at midnight UTC.";
+  if (e === 401) return "Your connection has expired. Press “Disconnect”, then connect again.";
+  if (e === 402) return "OpenRouter says your account balance doesn’t allow this request. Check your account.";
+  return "This model didn’t answer. Retry, or choose another model in Settings.";
+}
+
+async function run(text, base, replace = []){
+  setBusy(true); clearTemp();
+  const mine = bubble("user", text), out = bubble("assistant", "Thinking…");
+  out.classList.add("spin");
+  const control = new AbortController();
+  let answer = "", why = "", timer;
+  const wait = () => { clearTimeout(timer); timer = setTimeout(() => { why = "timeout"; control.abort(); }, 60000); };
+  stopNow = () => { why = "stopped"; control.abort(); };
+  const finish = () => {
+    out.classList.remove("spin"); out.textContent = answer;
+    replace.forEach(el => { if (el.nextElementSibling?.classList.contains("tools")) el.nextElementSibling.remove(); el.remove(); });
+    document.querySelectorAll("#chat .again").forEach(b => b.remove());
+    history = [...base, {role:"user", content:text}, {role:"assistant", content:answer}];
+    persist(); lastPair = [mine, out]; replyTools(out, answer, true);
+  };
+  try {
+    wait();
+    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method:"POST", signal:control.signal,
+      headers:{"Authorization":"Bearer " + key, "Content-Type":"application/json"},
+      body: JSON.stringify({
+        model: $("model").value, stream:true,
+        messages:[{role:"system", content: `You are ${APP_NAME}, a friendly, honest assistant.
+Reply in the user's language, in plain text.
+Answer the question first, briefly. Explain step by step when it helps, with simple examples.
+If a request is unclear, ask one short question. If you are not sure, say so and do not invent facts.
+You cannot browse the web. For pictures or videos, tell the user to type /image or /video followed by a description.` + (store.get("custom") ? "\nUser preference: " + store.get("custom") : "")}, ...base.slice(-19), {role:"user", content:text}]
+      })
+    });
+    if (!r.ok) throw r.status;
+    const reader = r.body.getReader(), decoder = new TextDecoder();
+    let buffer = "";
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      wait();
+      buffer += decoder.decode(value, {stream:true});
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data: ") || line.includes("[DONE]")) continue;
+        const j = JSON.parse(line.slice(6));
+        if (j.error) throw j.error.code;
+        answer += j.choices?.[0]?.delta?.content || "";
+        if (answer) { out.classList.remove("spin"); out.textContent = answer; scroll(); }
+      }
+    }
+    if (!answer) throw 0;
+    finish();
+  } catch (e) {
+    if (why === "stopped" && answer) finish();
+    else failure(out, why === "stopped" ? "Stopped." : explain(why || e), () => run(text, base, replace));
+  }
+  clearTimeout(timer); setBusy(false);
+}
+
+async function create(type, idea){
+  setBusy(true); clearTemp();
+  bubble("user", "/" + type + " " + idea);
+  const what = type === "image" ? "picture" : "video";
+  const out = bubble("assistant", `Creating your ${what}. This can take a few minutes…`);
+  out.classList.add("spin");
+  let timer;
+  try {
+    if (!window.puter) throw new Error("Puter didn’t load. Check your internet or ad blocker, then reload.");
+    const job = type === "image" ? puter.ai.txt2img(idea) : puter.ai.txt2vid(idea);
+    const el = await Promise.race([job, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("It took too long.")), 300000);
+      stopNow = () => reject(new Error("Stopped waiting. The request may still use your Puter allowance."));
+    })]);
+    if (type === "video") el.controls = true;
+    out.classList.remove("spin"); out.textContent = ""; out.append(el);
+    const note = document.createElement("small");
+    note.textContent = "Not saved after refresh. Download it to keep it.";
+    out.append(note);
+    const link = document.createElement("a");
+    link.className = "btn"; link.textContent = "Download " + what;
+    link.href = el.currentSrc || el.src || el.querySelector("source")?.src;
+    link.download = "vege-" + what + (type === "image" ? ".png" : ".mp4");
+    link.target = "_blank"; link.rel = "noopener";
+    try { link.href = URL.createObjectURL(await (await fetch(link.href)).blob()); } catch {}
+    tools(out, link);
+  } catch (e) {
+    const detail = e?.error?.message || e?.message || "Check your Puter sign-in and remaining free allowance.";
+    failure(out, `Couldn’t create the ${what}. ${detail}`, () => create(type, idea));
+  }
+  clearTimeout(timer); setBusy(false);
+}
+
+function send(){
+  const text = $("input").value.trim();
+  if (!text || busy) return;
+  const media = text.match(/^\/(image|video)\s+([\s\S]+)/i);
+  if (!media && !key) return login();
+  $("input").value = "";
+  if (media) create(media[1].toLowerCase(), media[2]);
+  else run(text, history.slice());
+}
+const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+async function login(){
+  if (key) { key = null; store.del("key"); return render(); }
+  if (location.protocol !== "https:") {
+    const k = prompt("Paste your OpenRouter API key (from openrouter.ai/keys):");
+    if (k) { key = k.trim(); store.set("key", key); render(); }
+    return;
+  }
+  const verifier = b64(crypto.getRandomValues(new Uint8Array(32)));
+  store.set("verifier", verifier);
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const back = location.origin + location.pathname;
+  location.href = `https://openrouter.ai/auth?callback_url=${encodeURIComponent(back)}&code_challenge=${b64(new Uint8Array(hash))}&code_challenge_method=S256`;
+}
+async function finishLogin(){
+  const code = new URLSearchParams(location.search).get("code");
+  if (!code) return;
+  window.history.replaceState({}, "", location.pathname);
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/auth/keys", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({code, code_verifier: store.get("verifier"), code_challenge_method:"S256"})
+    });
+    const j = await r.json();
+    if (!j.key) throw 0;
+    key = j.key; store.set("key", key); render();
+  } catch { bubble("assistant", "Connecting didn’t work. Press “Connect free account” to try again."); }
+}
+
+async function loadModels(){
+  try {
+    const list = (await (await fetch("https://openrouter.ai/api/v1/models")).json()).data;
+    list.filter(m => m.id.endsWith(":free") && m.architecture?.output_modalities?.includes("text"))
+      .forEach(m => $("model").add(new Option(m.name, m.id)));
+  } catch {}
+  $("model").value = store.get("model") || "openrouter/free";
+  if (!$("model").value) $("model").value = "openrouter/free";
+}
+
+$("send").onclick = send;
+$("stop").onclick = () => stopNow?.();
+$("login").onclick = login;
+$("clear").onclick = () => { history = []; store.del("chat"); render(); };
+$("input").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => $(b.dataset.open).showModal());
+document.querySelectorAll(".operator").forEach(p => p.textContent = `Operator: ${OPERATOR}. Contact: ${CONTACT}`);
+const theme = v => document.documentElement.dataset.theme = v;
+$("theme").value = store.get("theme") || ""; theme($("theme").value);
+$("theme").onchange = () => { store.set("theme", $("theme").value); theme($("theme").value); };
+$("custom").value = store.get("custom") || "";
+$("custom").oninput = () => store.set("custom", $("custom").value);
+$("model").onchange = () => store.set("model", $("model").value);
+$("save").checked = saving();
+$("save").onchange = () => { store.set("save", $("save").checked ? "on" : "off"); persist(); };
+$("wipe").onclick = () => {
+  if (!confirm("Delete your chat, settings and connection from this browser?")) return;
+  ["key","chat","verifier","theme","custom","model","save"].forEach(store.del);
+  try { puter.auth.signOut(); } catch {}
+  key = null; history = []; $("theme").value = $("custom").value = ""; theme("");
+  $("model").value = "openrouter/free"; $("save").checked = true; $("input").value = ""; render();
+};
+render(); loadModels(); finishLogin();
+</script>
+</body>
+</html>
